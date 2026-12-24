@@ -335,8 +335,8 @@ jobs:
           curl -fsSL -o cuda-installer.exe \
             "https://developer.download.nvidia.com/compute/cuda/$CUDA.0/network_installers/cuda_$CUDA.0_windows_network.exe"
           parts="nvcc_$CUDA cudart_$CUDA cublas_$CUDA cublas_dev_$CUDA visual_studio_integration_$CUDA"
-          # From CUDA 13 the headers nvcc needs are their own part.
-          if [ "${CUDA%.*}" -ge 13 ]; then parts="$parts crt_$CUDA"; fi
+          # From CUDA 13 the headers and the device compiler that nvcc needs are their own parts.
+          if [ "${CUDA%.*}" -ge 13 ]; then parts="$parts crt_$CUDA nvvm_$CUDA"; fi
           ./cuda-installer.exe -s $parts
           cuda="C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v$CUDA"
           ls "$cuda" "$cuda/bin"
