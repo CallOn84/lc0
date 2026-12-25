@@ -234,7 +234,7 @@ jobs:
             echo "::error::the module does not link CUDA ${CUDA%.*}'s cuBLAS, so the CUDA backend is missing or wrong"
             exit 1
           }
-          curl -fsSL -o check-net.pb.gz "$CHECK_NET"
+          curl -fsSL --retry 5 --retry-delay 15 -o check-net.pb.gz "$CHECK_NET"
           # The runner has no GPU, so the layer runs on lc0's Eigen backend. Its own start-up check
           # (policy and value of a few positions, repeated in a different batch position) must pass.
           python -I - <<'PY'
@@ -392,7 +392,7 @@ jobs:
           TOOL: ${{ github.workspace }}\tool
         run: |
           set -euo pipefail
-          curl -fsSL -o check-net.pb.gz "$CHECK_NET"
+          curl -fsSL --retry 5 --retry-delay 15 -o check-net.pb.gz "$CHECK_NET"
           # The module must name the CUDA libraries. Without them in the build, no CUDA backend exists.
           python -I - <<'PY'
           import glob, os, re, sys
