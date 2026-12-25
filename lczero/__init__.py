@@ -14,7 +14,9 @@ def _has_cuda(version):
             return False
         return True
     # Python doesn't search PATH for a module's DLLs, so hand it the PATH folders that hold CUDA's.
-    folders = [folder for folder in os.environ.get("PATH", "").split(os.pathsep) if os.path.isabs(folder)]
+    paths = [path for path in os.environ.get("PATH", "").split(os.pathsep) if os.path.isabs(path)]
+    # CUDA 13 keeps its DLLs in bin\\x64 rather than bin, so look in each folder's x64 folder too.
+    folders = paths + [os.path.join(path, "x64") for path in paths]
     # From CUDA 13 the runtime (cudart) comes with the graphics driver on Windows, so only cuBLAS has to be found.
     dlls = [f"cublas64_{version}.dll"]
     if version < 13:
