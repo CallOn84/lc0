@@ -517,28 +517,49 @@ jobs:
           curl -fsSL -o dist/lc0-COPYING.txt "https://raw.githubusercontent.com/LeelaChessZero/lc0/$TAG/COPYING"
           (cd dist && sha256sum *.whl > sha256sums.txt && cat sha256sums.txt)
 
+      # The release text is a changelog entry (https://keepachangelog.com/en/1.1.0/). Install steps are in the README.
+      # The newest Python must stay in the text: the weekly run looks for it there.
       - name: Write the release notes
         run: |
-          versions=$(jq -r 'join(", ")' <<< "$PYTHONS")
-          cat > notes.md <<EOF
-          The Python bindings of lc0 ${TAG} (the \`lczero\` module), for the \`lc0\` layer of [trainingdata-tool](https://github.com/${TOOL_REPO}/releases). They are not part of lc0's own releases. The CUDA backends are built in, for CUDA 12 and 13 and Python ${versions}. The build needs a CPU with AVX2 (Intel Haswell and later, AMD Zen and later) and an NVIDIA driver.
+          set -euo pipefail
+          range="$(jq -r 'first' <<< "$PYTHONS") to $(jq -r 'last' <<< "$PYTHONS")"
+          {
+            cat <<EOF
+          ## [${TAG#v}] - $(date -u +%F)
 
-          Install with the Python that runs trainingdata-tool. pip picks the wheel for your system and Python version.
+          Python bindings (the \`lczero\` module) of [Lc0 ${TAG}](https://github.com/LeelaChessZero/lc0/tree/${TAG}), for [trainingdata-tool](https://github.com/${TOOL_REPO}).
 
-          **Windows:** needs the CUDA 12 or 13 toolkit, with its \`bin\` folder on \`PATH\` (the installer adds it).
-          \`\`\`
-          python -m pip install lczero-bindings --no-index --find-links https://github.com/${GH_REPO}/releases/expanded_assets/lc0-bindings-${TAG}
-          \`\`\`
-
-          **Linux:** needs glibc 2.39 or newer (Ubuntu 24.04+) and the CUDA 12 or 13 runtime libraries. On Ubuntu, install \`python3-venv\` first.
-          \`\`\`
-          python3 -m venv ~/lc0env && source ~/lc0env/bin/activate
-          pip install lczero-bindings --no-index --find-links https://github.com/${GH_REPO}/releases/expanded_assets/lc0-bindings-${TAG}
-          export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-          \`\`\`
-
-          Source (GPL-3.0 with the lc0 CUDA exception): the official lc0 source at tag \`${TAG}\` (https://github.com/LeelaChessZero/lc0/tree/${TAG}), unmodified, built with the settings in \`.github/workflows/lc0-bindings.yml\` of this repository (commit ${GITHUB_SHA}). lc0's licence text is attached as \`lc0-COPYING.txt\`. Checksums are in \`sha256sums.txt\`.
           EOF
+            if [ "$TAG" = v0.32.1 ]; then
+              # v0.32.1 was first published as a zip and a tar.gz, so its entry also says what the wheels replaced.
+              cat <<EOF
+          ### Added
+          - pip wheels for Windows and Linux, Python ${range}.
+          - CUDA 13 support, alongside CUDA 12.
+
+          ### Changed
+          - Install with pip. Unzipping and setting \`PYTHONPATH\` is no longer needed.
+          - Windows now needs your own CUDA toolkit.
+
+          ### Removed
+          - The \`.zip\` and \`.tar.gz\` downloads.
+          - The NVIDIA DLLs that came with the Windows download.
+          EOF
+            else
+              cat <<EOF
+          ### Added
+          - pip wheels of Lc0 ${TAG#v} for Windows and Linux, Python ${range}, CUDA 12 and 13.
+          EOF
+            fi
+            cat <<EOF
+
+          See the [README](https://github.com/${GH_REPO}#getting-started) for requirements and install steps.
+
+          Source: official Lc0 ${TAG}, unmodified, under GPL-3.0 with the CUDA exception. Built with [\`lc0-bindings.yml\`](https://github.com/${GH_REPO}/blob/${GITHUB_SHA}/.github/workflows/lc0-bindings.yml). Licence text: \`lc0-COPYING.txt\`.
+
+          [${TAG#v}]: https://github.com/${GH_REPO}/releases/tag/lc0-bindings-${TAG}
+          EOF
+          } > notes.md
           cat notes.md
 
       - name: Create or update the release
