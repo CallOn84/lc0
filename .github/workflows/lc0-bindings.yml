@@ -11,7 +11,7 @@
 # * Manual (workflow_dispatch): build a chosen tag, and publish it unless `release` is off.
 # * Push or pull request that touches this file: build and check one Python version, publish nothing.
 #
-# Release tag: lc0-bindings-<official tag>, for example lc0-bindings-v0.32.1.
+# Release tag and title: the official lc0 tag, for example v0.32.1.
 # Each release holds one wheel (package `lczero-bindings`) per system and Python version (3.10 and every newer stable release).
 # Each wheel installs a `lczero` folder: `__init__.py` (from this branch), plus `cuda12` and `cuda13` folders that each hold
 # the compiled module. `__init__.py` picks the folder that matches the installed CUDA.
@@ -100,7 +100,7 @@ jobs:
               tag=$(git ls-remote --tags --refs "$LC0_REPO" 'v0.*' | sed 's|.*refs/tags/||' \
                     | grep -E '^v0\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
               # Skip only if the release exists and its notes already list the newest Python.
-              notes=$(gh release view "lc0-bindings-$tag" --json body --jq .body 2> /dev/null || true)
+              notes=$(gh release view "$tag" --json body --jq .body 2> /dev/null || true)
               if grep -qwF "$newest" <<< "$notes"; then publish=skip; else publish=true; fi
               ;;
             *)
@@ -557,7 +557,7 @@ jobs:
 
           Source: official Lc0 ${TAG}, unmodified, under GPL-3.0 with the CUDA exception. Built with [\`lc0-bindings.yml\`](https://github.com/${GH_REPO}/blob/${GITHUB_SHA}/.github/workflows/lc0-bindings.yml). Licence text: \`lc0-COPYING.txt\`.
 
-          [${TAG#v}]: https://github.com/${GH_REPO}/releases/tag/lc0-bindings-${TAG}
+          [${TAG#v}]: https://github.com/${GH_REPO}/releases/tag/${TAG}
           EOF
           } > notes.md
           cat notes.md
@@ -565,17 +565,12 @@ jobs:
       - name: Create or update the release
         run: |
           set -euo pipefail
-          rel="lc0-bindings-$TAG"
-          if gh release view "$rel" > /dev/null 2>&1; then
-            gh release upload "$rel" dist/* --clobber
-            gh release edit "$rel" --notes-file notes.md
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
           else
-            gh release create "$rel" dist/* --title "lc0 $TAG, Python bindings" --notes-file notes.md --target "$GITHUB_SHA"
+            gh release create "$TAG" dist/* --title "$TAG" --notes-file notes.md --target "$GITHUB_SHA"
           fi
-          # Releases made before the wheels held one archive per system.
-          for old in linux-x86_64.tar.gz windows-x86_64.zip; do
-            gh release delete-asset "$rel" "lc0-bindings-$TAG-$old" --yes 2> /dev/null || true
-          done
 
   notify:
     name: Open an issue when the weekly build fails

@@ -83,7 +83,7 @@ A [workflow](.github/workflows/lc0-bindings.yml) checks for a new Lc0 version ev
 ### Windows
 
 ```powershell
-python -m pip install lczero-bindings --no-index --find-links https://github.com/CallOn84/lc0/releases/expanded_assets/lc0-bindings-<tag>
+python -m pip install lczero-bindings --no-index --find-links https://github.com/CallOn84/lc0/releases/expanded_assets/<tag>
 ```
 
 The bindings find your CUDA install through `PATH`, which the CUDA installer sets up. If you have both 12 and 13, they use 12.
@@ -94,7 +94,7 @@ On Ubuntu, install `python3-venv` first. Then:
 
 ```sh
 python3 -m venv ~/lc0env && source ~/lc0env/bin/activate
-pip install lczero-bindings --no-index --find-links https://github.com/CallOn84/lc0/releases/expanded_assets/lc0-bindings-<tag>
+pip install lczero-bindings --no-index --find-links https://github.com/CallOn84/lc0/releases/expanded_assets/<tag>
 export LD_LIBRARY_PATH=/usr/local/cuda/lib64
 ```
 
